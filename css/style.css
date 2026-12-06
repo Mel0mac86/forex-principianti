@@ -38,6 +38,7 @@ code { font-family: var(--mono); background: var(--accent-soft); padding: 0 .3em
 .up { color: var(--up); }
 .down { color: var(--down); }
 .big { font-size: 1.8rem; font-weight: 700; margin: .1em 0; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
 .skip:focus { left: 8px; }

@@ -12,8 +12,15 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const view = $("#view");
 
-const money = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const num = (n, d = 2) => new Intl.NumberFormat("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+// Creare un Intl.NumberFormat costa ~25 µs: se ne tiene uno per numero di decimali.
+const formatters = new Map();
+function fmt(d) {
+  let f = formatters.get(d);
+  if (!f) formatters.set(d, (f = new Intl.NumberFormat("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d })));
+  return f;
+}
+const money = fmt(2);
+const num = (n, d = 2) => fmt(d).format(n);
 const usd = (n) => money.format(n) + " USD";
 const signed = (n) => (n > 0 ? "+" : "") + money.format(n);
 const plClass = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
@@ -509,15 +516,37 @@ function refreshSim(full = false) {
 }
 
 // ---------- diario ----------
+// Lo storico cresce senza limite: si mostrano le operazioni a pagine, così la vista resta veloce.
+const JOURNAL_PAGE = 50;
+let journalShown = JOURNAL_PAGE;
+
+function journalRow(st, t) {
+  const d = calc.priceDecimals(t.pair);
+  return `<tr><td>#${t.id}</td><td>${t.pair}</td><td>${t.side === "buy" ? "Buy" : "Sell"}</td><td>${num(t.lots, 2)}</td><td>${t.entry.toFixed(d)}</td><td>${t.exit.toFixed(d)}</td><td class="${plClass(t.pips)}">${num(t.pips, 1)}</td><td class="${plClass(t.pl)}">${signed(t.pl)}</td><td>${esc(t.reason)}</td><td><textarea data-note="${t.id}" rows="1" aria-label="Nota per l'operazione ${t.id}" placeholder="Perché sono entrato? Cosa ho imparato?">${esc(st.notes[t.id] || "")}</textarea></td></tr>`;
+}
+
 function journal() {
   const st = getSim();
   const k = sim.stats(st);
+  const total = st.history.length;
   onMount(() => {
-    $$("textarea[data-note]").forEach((ta) => ta.addEventListener("change", () => {
+    // Un solo gestore delegato invece di uno per riga.
+    $(".journal")?.addEventListener("change", (e) => {
+      const ta = e.target.closest("textarea[data-note]");
+      if (!ta) return;
       store.update(() => { st.notes[ta.dataset.note] = ta.value; });
       toast("Nota salvata", "success");
-    }));
+    });
+    $("#more")?.addEventListener("click", () => {
+      const tbody = $(".journal tbody");
+      const from = journalShown;
+      journalShown = Math.min(total, journalShown + JOURNAL_PAGE);
+      tbody.insertAdjacentHTML("beforeend", st.history.slice(from, journalShown).map((t) => journalRow(st, t)).join(""));
+      $("#shown").textContent = journalShown;
+      if (journalShown >= total) $("#more").hidden = true;
+    });
   });
+  journalShown = Math.min(total, JOURNAL_PAGE);
   return `
   <h1>Diario di trading</h1>
   <div class="stats">
@@ -531,13 +560,12 @@ function journal() {
     ].map(([a, b]) => `<div class="card stat"><span class="muted small">${a}</span><strong>${b}</strong></div>`).join("")}
   </div>
   ${st.history.length ? `
-  <div class="table-wrap card">
+  <div class="table-wrap card journal">
     <table class="table"><thead><tr><th>#</th><th>Coppia</th><th>Tipo</th><th>Lotti</th><th>Entrata</th><th>Uscita</th><th>Pip</th><th>P/L USD</th><th>Chiusura</th><th>Nota</th></tr></thead>
-    <tbody>${st.history.map((t) => {
-      const d = calc.priceDecimals(t.pair);
-      return `<tr><td>#${t.id}</td><td>${t.pair}</td><td>${t.side === "buy" ? "Buy" : "Sell"}</td><td>${num(t.lots, 2)}</td><td>${t.entry.toFixed(d)}</td><td>${t.exit.toFixed(d)}</td><td class="${plClass(t.pips)}">${num(t.pips, 1)}</td><td class="${plClass(t.pl)}">${signed(t.pl)}</td><td>${esc(t.reason)}</td><td><textarea data-note="${t.id}" rows="1" aria-label="Nota per l'operazione ${t.id}" placeholder="Perché sono entrato? Cosa ho imparato?">${esc(st.notes[t.id] || "")}</textarea></td></tr>`;
-    }).join("")}</tbody></table>
-  </div>` : `<div class="card empty"><p>Ancora nessuna operazione chiusa.</p><a class="btn primary" href="#/simulatore">Apri il simulatore</a></div>`}`;
+    <tbody>${st.history.slice(0, journalShown).map((t) => journalRow(st, t)).join("")}</tbody></table>
+  </div>
+  <p class="muted small">Mostrate <span id="shown">${journalShown}</span> di ${total} operazioni.</p>
+  <button id="more" class="btn" ${journalShown >= total ? "hidden" : ""}>Mostra altre ${JOURNAL_PAGE}</button>` : `<div class="card empty"><p>Ancora nessuna operazione chiusa.</p><a class="btn primary" href="#/simulatore">Apri il simulatore</a></div>`}`;
 }
 
 // ---------- impostazioni ----------
@@ -624,7 +652,12 @@ function render() {
 }
 
 window.addEventListener("hashchange", render);
-window.addEventListener("resize", () => refreshSim());
+// Il resize spara decine di eventi al secondo: il grafico si ridisegna al massimo una volta per frame.
+let resizeFrame = 0;
+window.addEventListener("resize", () => {
+  if (resizeFrame) return;
+  resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; refreshSim(); });
+});
 window.addEventListener("pagehide", () => store.save());
 $("#menu").addEventListener("click", () => {
   const open = document.body.classList.toggle("menu-open");
