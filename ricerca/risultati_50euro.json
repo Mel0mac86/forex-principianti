@@ -2734,37 +2734,37 @@
  },
  "tecniche_per_coppia": {
   "RSI(14) 30/70": {
-   "mediana": 19.81,
+   "mediana": 38.68,
    "migliore": 115.18,
    "peggiore": 9.06,
-   "bloccati": 4,
+   "bloccati": 3,
    "per_coppia": {
     "EUR/USD": 115.18,
     "GBP/USD": 19.52,
     "AUD/USD": 108.91,
-    "NZD/USD": 18.87,
+    "NZD/USD": 38.68,
     "USD/JPY": 9.06,
-    "USD/CHF": 19.81,
+    "USD/CHF": 14.0,
     "USD/CAD": 114.15
    }
   },
   "Bollinger 20/2": {
-   "mediana": 17.94,
-   "migliore": 78.82,
-   "peggiore": 12.02,
-   "bloccati": 6,
+   "mediana": 14.86,
+   "migliore": 129.41,
+   "peggiore": 9.78,
+   "bloccati": 5,
    "per_coppia": {
     "EUR/USD": 78.82,
     "GBP/USD": 19.22,
-    "AUD/USD": 16.75,
-    "NZD/USD": 17.94,
+    "AUD/USD": 129.41,
+    "NZD/USD": 9.78,
     "USD/JPY": 12.02,
     "USD/CHF": 14.86,
-    "USD/CAD": 30.63
+    "USD/CAD": 13.86
    }
   },
   "MACD 12/26/9": {
-   "mediana": 27.32,
+   "mediana": 28.51,
    "migliore": 191.35,
    "peggiore": 16.51,
    "bloccati": 6,
@@ -2773,7 +2773,7 @@
     "GBP/USD": 24.7,
     "AUD/USD": 16.51,
     "NZD/USD": 191.35,
-    "USD/JPY": 27.32,
+    "USD/JPY": 29.17,
     "USD/CHF": 28.51,
     "USD/CAD": 28.99
    }
@@ -2794,18 +2794,18 @@
    }
   },
   "SMA 50/200": {
-   "mediana": 16.41,
-   "migliore": 29.64,
+   "mediana": 13.39,
+   "migliore": 19.47,
    "peggiore": 7.4,
    "bloccati": 7,
    "per_coppia": {
     "EUR/USD": 16.41,
-    "GBP/USD": 29.64,
+    "GBP/USD": 19.47,
     "AUD/USD": 8.01,
     "NZD/USD": 7.4,
     "USD/JPY": 13.89,
-    "USD/CHF": 29.35,
-    "USD/CAD": 26.62
+    "USD/CHF": 11.69,
+    "USD/CAD": 13.39
    }
   },
   "Donchian 55/20": {

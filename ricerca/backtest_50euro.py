@@ -78,6 +78,8 @@ def simulate(target, size_rule="1x"):
                     lev = 30 if (b in MAJ and q in MAJ) else 20
                     if eq >= n * unit / lev:
                         new = (b, q, sd, n)
+                    elif pos is not None and pos[:3] == want:
+                        new = pos                            # margine insufficiente: non si ingrandisce, ma non si chiude
                     elif lots == 1:
                         # non basta il margine nemmeno per 0,01 lotti: senza posizioni il capitale non cambia più,
                         # quindi il conto resta bloccato per sempre
@@ -129,37 +131,38 @@ def tech_target(fn, c="EUR"):
     return pd.Series([(b, q, int(x)) if x != 0 else None for x in sig], index=sig.index, dtype=object)
 
 
-res = {"capitale": CAPITALE, "strategie": {}}
-res["strategie"]["Carry estremo (micro lotti, leva ~1:1)"] = simulate(carry_target(B.G10_EM))
-for lc, sc in [("MXN", "JPY"), ("ZAR", "JPY"), ("MXN", "CHF")]:
-    t = pd.Series([(lc, sc, 1)] * len(B.per_usd.index), index=B.per_usd.index, dtype=object)
-    res["strategie"][f"Long {lc}/{sc} sempre aperto (micro lotti)"] = simulate(t)
-tech = {
-    "RSI(14) 30/70": B.rsi14, "Bollinger 20/2": B.boll, "MACD 12/26/9": B.macd, "RSI(2) Connors": B.rsi2,
-    "SMA 50/200": lambda p: np.sign(p.rolling(50).mean() - p.rolling(200).mean()),
-    "Donchian 55/20": lambda p: B.donchian(p, 55, 20),
-}
-for n, fn in tech.items():
-    res["strategie"][f"{n} su EUR/USD, 0,01 lotti"] = simulate(tech_target(fn), size_rule="min")
-# con 50 euro si può tenere una sola coppia: quanto conta quale coppia scegli?
-res["tecniche_per_coppia"] = {}
-for n, fn in tech.items():
-    rows = {B.PAIR_NAME[c]: simulate(tech_target(fn, c), size_rule="min") for c in B.MAJORS}
-    fin = [r["finale"] for r in rows.values()]
-    res["tecniche_per_coppia"][n] = dict(
-        mediana=float(np.median(fin)), migliore=max(fin), peggiore=min(fin),
-        bloccati=sum(r["conto_bloccato"] for r in rows.values()),
-        per_coppia={k: r["finale"] for k, r in rows.items()})
-res["equity_date"] = [d.strftime("%Y-%m-%d") for d in pd.Series(0, index=idx).resample("W").last().index]
+if __name__ == "__main__":
+    res = {"capitale": CAPITALE, "strategie": {}}
+    res["strategie"]["Carry estremo (micro lotti, leva ~1:1)"] = simulate(carry_target(B.G10_EM))
+    for lc, sc in [("MXN", "JPY"), ("ZAR", "JPY"), ("MXN", "CHF")]:
+        t = pd.Series([(lc, sc, 1)] * len(B.per_usd.index), index=B.per_usd.index, dtype=object)
+        res["strategie"][f"Long {lc}/{sc} sempre aperto (micro lotti)"] = simulate(t)
+    tech = {
+        "RSI(14) 30/70": B.rsi14, "Bollinger 20/2": B.boll, "MACD 12/26/9": B.macd, "RSI(2) Connors": B.rsi2,
+        "SMA 50/200": lambda p: np.sign(p.rolling(50).mean() - p.rolling(200).mean()),
+        "Donchian 55/20": lambda p: B.donchian(p, 55, 20),
+    }
+    for n, fn in tech.items():
+        res["strategie"][f"{n} su EUR/USD, 0,01 lotti"] = simulate(tech_target(fn), size_rule="min")
+    # con 50 euro si può tenere una sola coppia: quanto conta quale coppia scegli?
+    res["tecniche_per_coppia"] = {}
+    for n, fn in tech.items():
+        rows = {B.PAIR_NAME[c]: simulate(tech_target(fn, c), size_rule="min") for c in B.MAJORS}
+        fin = [r["finale"] for r in rows.values()]
+        res["tecniche_per_coppia"][n] = dict(
+            mediana=float(np.median(fin)), migliore=max(fin), peggiore=min(fin),
+            bloccati=sum(r["conto_bloccato"] for r in rows.values()),
+            per_coppia={k: r["finale"] for k, r in rows.items()})
+    res["equity_date"] = [d.strftime("%Y-%m-%d") for d in pd.Series(0, index=idx).resample("W").last().index]
 
-with open(OUT, "w") as f:
-    json.dump(res, f, indent=1, ensure_ascii=False)
-print(f"\nCapitale iniziale: €{CAPITALE:.0f}")
-for n, s in sorted(res["strategie"].items(), key=lambda kv: -kv[1]["finale"]):
-    print(f"{n:48s} finale €{s['finale']:8.2f}  minimo €{s['minimo']:7.2f}  calo max {s['max_calo']:6.1%}  "
-          f"leva {s['leva_media']:5.1f}x  stop out {s['stop_out']}  eseguiti {s['eseguiti']:3d}  {('BLOCCATO dal ' + s['bloccato_dal']) if s['conto_bloccato'] else ''}")
+    with open(OUT, "w") as f:
+        json.dump(res, f, indent=1, ensure_ascii=False)
+    print(f"\nCapitale iniziale: €{CAPITALE:.0f}")
+    for n, s in sorted(res["strategie"].items(), key=lambda kv: -kv[1]["finale"]):
+        print(f"{n:48s} finale €{s['finale']:8.2f}  minimo €{s['minimo']:7.2f}  calo max {s['max_calo']:6.1%}  "
+              f"leva {s['leva_media']:5.1f}x  stop out {s['stop_out']}  eseguiti {s['eseguiti']:3d}  {('BLOCCATO dal ' + s['bloccato_dal']) if s['conto_bloccato'] else ''}")
 
-print("\nStrategie tecniche su ognuna delle 7 major, una coppia alla volta, 0,01 lotti:")
-for n, r in res["tecniche_per_coppia"].items():
-    print(f"{n:16s} mediana €{r['mediana']:7.2f}  migliore €{r['migliore']:7.2f}  peggiore €{r['peggiore']:7.2f}  "
-          f"conti bloccati {r['bloccati']}/7   {r['per_coppia']}")
+    print("\nStrategie tecniche su ognuna delle 7 major, una coppia alla volta, 0,01 lotti:")
+    for n, r in res["tecniche_per_coppia"].items():
+        print(f"{n:16s} mediana €{r['mediana']:7.2f}  migliore €{r['migliore']:7.2f}  peggiore €{r['peggiore']:7.2f}  "
+              f"conti bloccati {r['bloccati']}/7   {r['per_coppia']}")

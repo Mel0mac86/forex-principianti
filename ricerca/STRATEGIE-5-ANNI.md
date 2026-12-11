@@ -152,7 +152,7 @@ Script: `backtest_50euro.py`, risultati in `risultati_50euro.json`. Rispetto al 
    - 0,01 lotti di MXN/JPY valgono circa **€45**: con €50 vuol dire **leva 1:1**.
 2. **Margine ESMA:** 1:30 sulle major e 1:20 sulle altre coppie. Per 0,01 lotti di EUR/USD servono circa €33 di margine, quindi **puoi tenere una sola coppia major alla volta**.
 3. **Stop out ESMA:** il broker chiude le posizioni quando il patrimonio scende sotto il 50% del margine usato.
-4. **Conto bloccato:** se il capitale scende sotto il margine di 0,01 lotti (circa €33 sulle major), non puoi più aprire niente. Senza posizioni il capitale non si muove più, quindi il blocco è definitivo.
+4. **Conto bloccato:** se il capitale scende sotto il margine di 0,01 lotti (circa €33 sulle major), non puoi più aprire niente. Senza posizioni il capitale non si muove più, quindi il blocco è definitivo. Una posizione già aperta resta aperta fino allo stop out o al segnale di uscita.
 
 Lo swap e i profitti sono convertiti in euro ogni giorno. Spread, slippage e ricarico dello swap restano quelli del test principale. Sui cross con MXN o ZAR lo spread è raddoppiato per prudenza.
 
@@ -177,14 +177,14 @@ Ho rifatto ogni strategia tecnica su ognuna delle 7 major, una coppia alla volta
 
 | Strategia | Risultato tipico (mediana) | Migliore | Peggiore | Conti bloccati |
 |---|---:|---:|---:|---:|
-| RSI(14) 30/70 | €19,81 | €115,18 (EUR/USD) | €9,06 (USD/JPY) | 4 su 7 |
-| Bollinger 20/2 | €17,94 | €78,82 (EUR/USD) | €12,02 (USD/JPY) | 6 su 7 |
-| MACD 12/26/9 | €27,32 | €191,35 (NZD/USD) | €16,51 (AUD/USD) | 6 su 7 |
+| RSI(14) 30/70 | €38,68 | €115,18 (EUR/USD) | €9,06 (USD/JPY) | 3 su 7 |
+| Bollinger 20/2 | €14,86 | €129,41 (AUD/USD) | €9,78 (NZD/USD) | 5 su 7 |
+| MACD 12/26/9 | €28,51 | €191,35 (NZD/USD) | €16,51 (AUD/USD) | 6 su 7 |
 | RSI(2) Connors | €26,38 | €148,59 (EUR/USD) | €19,82 (AUD/USD) | 5 su 7 |
-| SMA 50/200 | €16,41 | €29,64 (GBP/USD) | €7,40 (NZD/USD) | 7 su 7 |
+| SMA 50/200 | €13,39 | €19,47 (GBP/USD) | €7,40 (NZD/USD) | 7 su 7 |
 | Donchian 55/20 | €24,39 | €187,66 (USD/JPY) | €15,47 (AUD/USD) | 6 su 7 |
 
-**34 conti su 42 sono finiti bloccati,** quasi sempre già nel primo anno. Con 0,01 lotti su €50 la leva è tra 8x e 27x: un movimento di 3 centesimi di EUR/USD vale €30. I pochi conti in guadagno dipendono dalla coppia scelta, non dalla strategia: la stessa RSI(14) fa €115 su EUR/USD e €9 su USD/JPY.
+**32 conti su 42 sono finiti bloccati,** quasi sempre già nel primo anno. Con 0,01 lotti su €50 la leva è tra 8x e 27x: un movimento di 3 centesimi di EUR/USD vale €30. I pochi conti in guadagno dipendono dalla coppia scelta, non dalla strategia: la stessa RSI(14) fa €115 su EUR/USD e €9 su USD/JPY.
 
 ### Cosa vuol dire per chi parte con 50 euro
 
@@ -240,3 +240,55 @@ Nessuno stop out e nessun conto bloccato.
   - La coppia scelta cambia ancora molto il risultato: per esempio RSI(14) va da −27% su USD/JPY a +13% su EUR/USD.
 - **Non ho testato le tecniche su tutte e 7 le coppie insieme:** con 0,01 lotti per coppia sarebbe una leva di circa 14x su €500.
 - **Su €500 i costi fissi pesano meno, ma pesano ancora.** Il guadagno del carry è circa €370 in 5 anni, e una commissione di inattività di €10 al mese per 4 anni (€480) se lo mangerebbe tutto. Controlla le condizioni del broker.
+
+---
+
+## Anti-martingala con un capitale iniziale di 50 euro
+
+Script: `backtest_antimartingala.py`, risultati in `risultati_antimartingala_50euro.json`. I vincoli sono quelli della sezione da €50: micro lotti, margine e stop out ESMA, e tutti i costi.
+
+**Anti-martingala** vuol dire aumentare la size dopo un guadagno e ridurla dopo una perdita, il contrario della martingala. Ho confrontato quattro gestioni della size, partendo da un nozionale pari al capitale (leva 1:1):
+
+| Gestione | Regola |
+|---|---|
+| **Lotti fissi** | La size resta quella calcolata sul capitale iniziale. |
+| **Proporzionale** | La size segue il capitale attuale. È già un'anti-martingala leggera. |
+| **Paroli 1-2-4** | Dopo un giro vinto la size raddoppia: 1x, 2x, 4x. Dopo il terzo giro vinto di fila, o dopo una perdita, torna a 1x. |
+| **Raddoppia/dimezza** | Dopo un giro vinto la size raddoppia (massimo 4x). Dopo un giro perso si dimezza (minimo 0,5x). |
+
+Un **giro** è un trade per le strategie tecniche. Per il carry e per le posizioni sempre aperte è un mese: conta se il conto è salito o sceso nel mese.
+
+### Risultato 1: sulle strategie tecniche l'anti-martingala con €50 non cambia nulla
+
+Le 6 strategie tecniche danno risultati **identici** con tutte e quattro le gestioni, su tutte e 7 le major. Il motivo è che la size non si può aumentare:
+- 0,01 lotti di una major valgono già circa €1.000, cioè 20 volte il conto.
+- Per aprire 0,02 lotti servono circa €67 di margine, che il conto non ha, oppure un capitale di almeno €1.000 per volerli davvero con la regola 1x.
+
+Restano quindi i risultati della sezione da €50: 32 conti bloccati su 42.
+
+### Risultato 2: sul carry l'anti-martingala moltiplica il guadagno, e anche le perdite
+
+| Carry estremo, €50 di partenza | €50 diventano | Calo massimo | Leva media | Leva massima | Esecuzioni |
+|---|---:|---:|---:|---:|---:|
+| Lotti fissi o proporzionale | €80,29 | −15,7% | 0,7x | 0,9x | 11 |
+| **Paroli 1-2-4** | **€140,40** | −35,3% | 1,6x | 4,4x | 61 |
+| **Raddoppia/dimezza** | **€243,46** | −39,8% | 2,6x | 5,2x | 59 |
+| *Confronto: leva fissa 1,7x* | *€118,69* | *−31,5%* | *1,4x* | *1,7x* | *12* |
+| *Confronto: leva fissa 2,7x* | *€189,85* | *−50,5%* | *2,4x* | *3,1x* | *27* |
+
+| MXN/JPY sempre aperto (scelto dopo), €50 di partenza | €50 diventano | Calo massimo | Leva media |
+|---|---:|---:|---:|
+| Lotti fissi o proporzionale | €88,07 | −14,5% | 0,6x |
+| Paroli 1-2-4 | €183,95 | −35,5% | 1,7x |
+| Raddoppia/dimezza | €363,45 | −43,4% | 2,7x |
+
+Andamento di fine anno del carry estremo con Raddoppia/dimezza: 2022 €69, 2023 €123, 2024 €150, 2025 €187, 2026 €243.
+
+### Perché ha funzionato, e perché non è garantito
+
+- **Gran parte del guadagno viene dalla leva più alta, non dal metodo.** Il carry incassa swap quasi ogni mese, quindi la regola resta a 4x per la maggior parte del tempo.
+- **A parità di leva media l'anti-martingala ha fatto meglio della leva fissa:** €243 contro €190, con un calo massimo del −40% invece del −51%. Le perdite del carry arrivano a grappoli, e dimezzare dopo un mese negativo riduce la size proprio quando ne arriva un altro.
+- **Questa volta l'ordine degli eventi è stato fortunato.** Nel 2024 il primo colpo è stato il crollo del peso dopo le elezioni messicane di giugno: con la size a 4x il conto è sceso da €206 a €156 (−24%). La regola ha dimezzato più volte la size, e quando a inizio agosto è arrivata la chiusura del carry sullo yen la leva era già scesa a 0,3x.
+- **Se il crollo di agosto fosse arrivato per primo, con la size a 4x,** un calo del 15% del cambio sarebbe valso circa il −60% del conto. Sarebbe stato vicino allo stop out.
+- **Sono pochi episodi.** In 5 anni i crolli veri del carry sono stati 2 o 3: troppo pochi per dire che l'anti-martingala funziona sempre. Il rischio non scompare: aumenti la size proprio quando la posizione è più carica.
+- **Con €50 è comunque poco denaro:** il caso migliore regola alla mano è +€193 in 5 anni, ma passando da un momento con il conto in calo del 40%.
