@@ -194,3 +194,49 @@ Ho rifatto ogni strategia tecnica su ognuna delle 7 major, una coppia alla volta
   - Con un broker che permette size in unità libere, cioè CFD frazionati, i rendimenti tornano quelli del test principale: €50 diventano €92,85 con il carry estremo.
 - **Su €50 i costi fissi pesano più dei costi di trading.** Una commissione di prelievo di €5, o una commissione di inattività di €10 al mese, cancella in un attimo i €30 guadagnati in 5 anni. Prima di aprire il conto controlla il deposito minimo, le commissioni di prelievo e quelle di inattività: il carry fa solo 11 operazioni in 5 anni.
 - **In euro: €30 di guadagno in 5 anni,** circa €6 l'anno. Con €50 il forex non cambia la vita. Serve per imparare con soldi veri e pochi rischi, a patto di usare leva 1:1.
+
+---
+
+## Rifatto con un capitale iniziale di 500 euro
+
+Stesso script e stessi vincoli della sezione da €50: micro lotti, margine e stop out ESMA. Comando: `python3 backtest_50euro.py dati-fed-h10.csv risultati_500euro.json 500`.
+
+Con €500 0,01 lotti di EUR/USD (circa €1.000) valgono **2 volte il conto, non 20**. Il carry invece si riesce a dimensionare con precisione a 1:1, per esempio 11 micro lotti di MXN/JPY.
+
+### Risultati con €500
+
+| Strategia | €500 diventano | Punto più basso | Calo massimo | Leva media | Esecuzioni |
+|---|---:|---:|---:|---:|---:|
+| Long MXN/JPY sempre aperto (scelto dopo) | €1.018,88 | €499,69 | −22,6% | 1,0x | 26 |
+| **Carry estremo, micro lotti** | **€868,06** | €499,63 | −22,2% | 1,0x | 25 |
+| Long ZAR/JPY sempre aperto (scelto dopo) | €804,71 | €493,98 | −15,6% | 1,0x | 20 |
+| Long MXN/CHF sempre aperto (scelto dopo) | €697,88 | €499,63 | −21,3% | 1,0x | 4 |
+| RSI(2) Connors su EUR/USD | €598,59 | €499,92 | −5,9% | 1,7x | 114 |
+| RSI(14) 30/70 su EUR/USD | €565,18 | €496,83 | −15,1% | 1,7x | 43 |
+| MACD 12/26/9 su EUR/USD | €560,57 | €371,34 | −29,1% | 2,0x | 211 |
+| Bollinger 20/2 su EUR/USD | €528,82 | €487,95 | −17,9% | 1,8x | 111 |
+| SMA 50/200 su EUR/USD | €400,29 | €282,34 | −57,6% | 2,4x | 17 |
+| Donchian 55/20 su EUR/USD | €386,01 | €350,68 | −30,8% | 2,3x | 59 |
+
+Nessuno stop out e nessun conto bloccato.
+
+### Le strategie tecniche su tutte e 7 le major, una coppia alla volta (0,01 lotti)
+
+| Strategia | Risultato tipico (mediana) | Migliore | Peggiore | Conti bloccati |
+|---|---:|---:|---:|---:|
+| RSI(14) 30/70 | €558,91 | €565,18 (EUR/USD) | €366,97 (USD/JPY) | 0 su 7 |
+| MACD 12/26/9 | €543,18 | €641,35 (NZD/USD) | €427,84 (USD/JPY) | 0 su 7 |
+| Bollinger 20/2 | €528,28 | €602,96 (GBP/USD) | €411,80 (USD/JPY) | 0 su 7 |
+| RSI(2) Connors | €489,85 | €598,59 (EUR/USD) | €405,84 (USD/CAD) | 0 su 7 |
+| SMA 50/200 | €395,03 | €429,42 (AUD/USD) | €250,26 (USD/CHF) | 0 su 7 |
+| Donchian 55/20 | €377,19 | €637,66 (USD/JPY) | €289,46 (NZD/USD) | 0 su 7 |
+
+### Cosa cambia rispetto a €50
+
+- **Il carry estremo fa +74%** (€868). È vicino al +80% che si ottiene con un capitale molto grande, dove gli arrotondamenti dei lotti non contano più. Con €50 si fermava a +61%, perché la size non poteva crescere.
+- **Le strategie tecniche non saltano più,** perché la leva scende a circa 2x, ma restano vicine allo zero.
+  - La migliore come mediana, RSI(14), fa circa +12% in 5 anni, poco più del 2% l'anno.
+  - Trend-following (SMA 50/200, Donchian) perde tra il 20% e il 25%.
+  - La coppia scelta cambia ancora molto il risultato: per esempio RSI(14) va da −27% su USD/JPY a +13% su EUR/USD.
+- **Non ho testato le tecniche su tutte e 7 le coppie insieme:** con 0,01 lotti per coppia sarebbe una leva di circa 14x su €500.
+- **Su €500 i costi fissi pesano meno, ma pesano ancora.** Il guadagno del carry è circa €370 in 5 anni, e una commissione di inattività di €10 al mese per 4 anni (€480) se lo mangerebbe tutto. Controlla le condizioni del broker.
