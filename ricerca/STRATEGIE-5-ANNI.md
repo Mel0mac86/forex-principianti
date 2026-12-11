@@ -140,3 +140,57 @@ python3 backtest_costi_reali.py dati-fed-h10.csv risultati_costi_reali.json     
 python3 backtest_costi_reali.py dati-fed-h10.csv prova.json 0.025 2                   # ricarico 2,5%, spread x2
 python3 backtest.py dati-fed-h10.csv risultati.json                                   # primo test: solo costi fissi, senza swap
 ```
+
+---
+
+## Rifatto con un capitale iniziale di 50 euro
+
+Script: `backtest_50euro.py`, risultati in `risultati_50euro.json`. Rispetto al test principale ci sono quattro vincoli in più, che con 50 euro pesano molto:
+
+1. **Size minima 0,01 lotti, cioè 1.000 unità della valuta base**, e la size cresce solo a gradini di 1.000 unità.
+   - 0,01 lotti di EUR/USD valgono circa **€1.000**: con €50 vuol dire **leva 20:1 obbligata**.
+   - 0,01 lotti di MXN/JPY valgono circa **€45**: con €50 vuol dire **leva 1:1**.
+2. **Margine ESMA:** 1:30 sulle major e 1:20 sulle altre coppie. Per 0,01 lotti di EUR/USD servono circa €33 di margine, quindi **puoi tenere una sola coppia major alla volta**.
+3. **Stop out ESMA:** il broker chiude le posizioni quando il patrimonio scende sotto il 50% del margine usato.
+4. **Conto bloccato:** se il capitale scende sotto il margine di 0,01 lotti (circa €33 sulle major), non puoi più aprire niente. Senza posizioni il capitale non si muove più, quindi il blocco è definitivo.
+
+Lo swap e i profitti sono convertiti in euro ogni giorno. Spread, slippage e ricarico dello swap restano quelli del test principale. Sui cross con MXN o ZAR lo spread è raddoppiato per prudenza.
+
+### Risultati con €50
+
+| Strategia | €50 diventano | Punto più basso | Calo massimo | Leva media | Esecuzioni | Esito |
+|---|---:|---:|---:|---:|---:|---|
+| Long MXN/JPY sempre aperto, 0,01 lotti (scelto dopo) | €88,07 | €49,97 | −14,5% | 0,6x | 1 | |
+| **Carry estremo, micro lotti** | **€80,29** | €49,97 | −15,7% | 0,7x | 11 | |
+| Long ZAR/JPY sempre aperto (scelto dopo) | €77,31 | €49,25 | −15,7% | 0,8x | 1 | |
+| Long MXN/CHF sempre aperto (scelto dopo) | €67,00 | €49,97 | −17,2% | 0,8x | 1 | |
+| RSI(2) Connors su EUR/USD | €148,59 | €49,92 | −25,6% | 8,4x | 114 | colpo di fortuna, vedi sotto |
+| RSI(14) 30/70 su EUR/USD | €115,18 | €46,83 | −50,6% | 7,8x | 43 | colpo di fortuna |
+| Bollinger 20/2 su EUR/USD | €78,82 | €37,95 | −62,4% | 9,6x | 111 | |
+| MACD 12/26/9 su EUR/USD | €24,93 | €23,42 | −64,0% | 21,7x | 6 | **bloccato dal 21 febbraio 2022** |
+| Donchian 55/20 su EUR/USD | €24,56 | €17,30 | −67,3% | 27,1x | 4 | **bloccato dall'11 febbraio 2022** |
+| SMA 50/200 su EUR/USD | €16,41 | €16,41 | −92,4% | 11,6x | 6 | **stop out, bloccato dal 27 dicembre 2023** |
+
+### Con €50 le strategie tecniche sono una lotteria
+
+Ho rifatto ogni strategia tecnica su ognuna delle 7 major, una coppia alla volta, perché con €50 non se ne possono tenere di più:
+
+| Strategia | Risultato tipico (mediana) | Migliore | Peggiore | Conti bloccati |
+|---|---:|---:|---:|---:|
+| RSI(14) 30/70 | €19,81 | €115,18 (EUR/USD) | €9,06 (USD/JPY) | 4 su 7 |
+| Bollinger 20/2 | €17,94 | €78,82 (EUR/USD) | €12,02 (USD/JPY) | 6 su 7 |
+| MACD 12/26/9 | €27,32 | €191,35 (NZD/USD) | €16,51 (AUD/USD) | 6 su 7 |
+| RSI(2) Connors | €26,38 | €148,59 (EUR/USD) | €19,82 (AUD/USD) | 5 su 7 |
+| SMA 50/200 | €16,41 | €29,64 (GBP/USD) | €7,40 (NZD/USD) | 7 su 7 |
+| Donchian 55/20 | €24,39 | €187,66 (USD/JPY) | €15,47 (AUD/USD) | 6 su 7 |
+
+**34 conti su 42 sono finiti bloccati,** quasi sempre già nel primo anno. Con 0,01 lotti su €50 la leva è tra 8x e 27x: un movimento di 3 centesimi di EUR/USD vale €30. I pochi conti in guadagno dipendono dalla coppia scelta, non dalla strategia: la stessa RSI(14) fa €115 su EUR/USD e €9 su USD/JPY.
+
+### Cosa vuol dire per chi parte con 50 euro
+
+- **L'unica strategia del test che con €50 funziona senza leva eccessiva è il carry su un cross col peso messicano o col rand**, perché 0,01 lotti di quei cross valgono circa €45-50.
+- **Il risultato è più basso che con un conto grande:** €80 invece dei €93 che si otterrebbero in proporzione (+86%).
+  - Il motivo è che la size non può crescere: per passare a 0,02 lotti servono circa €95, e il conto non ci arriva mai, quindi la leva scende piano piano a 0,6-0,7x.
+  - Con un broker che permette size in unità libere, cioè CFD frazionati, i rendimenti tornano quelli del test principale: €50 diventano €92,85 con il carry estremo.
+- **Su €50 i costi fissi pesano più dei costi di trading.** Una commissione di prelievo di €5, o una commissione di inattività di €10 al mese, cancella in un attimo i €30 guadagnati in 5 anni. Prima di aprire il conto controlla il deposito minimo, le commissioni di prelievo e quelle di inattività: il carry fa solo 11 operazioni in 5 anni.
+- **In euro: €30 di guadagno in 5 anni,** circa €6 l'anno. Con €50 il forex non cambia la vita. Serve per imparare con soldi veri e pochi rischi, a patto di usare leva 1:1.
